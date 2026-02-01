@@ -8,7 +8,17 @@
 
 ## Overview
 
-**Auralis VFS** is a research-grade Python library for **objective vocal fatigue assessment** using speech audio. It leverages **state-of-the-art deep learning models** (ECAPA-TDNN-based embeddings and supervised contrastive learning) to compute a **Vocal Fatigue Score (0–100)** from short audio recordings.
+***auralis_vfs*** is a research-oriented Python library for objective vocal fatigue scoring from speech signals. It provides an end-to-end pipeline for standardized audio preprocessing and embedding-based inference using the proposed ECAPA-TDNN-VHE model, a contrastively trained neural speech encoder designed to quantify deviations in vocal health.
+
+The library is designed to support both experimental research workflows and practical system integration, enabling reproducible vocal fatigue analysis from raw waveform input or audio files with minimal configuration.
+
+***auralis_vfs*** exposes high-level APIs for:
+
+- Direct scoring from raw waveforms (score_waveform)
+- Scoring from audio files (score_audio)
+- Deterministic and batch-capable audio preprocessing (preprocess_audio)
+
+The preprocessing module enforces a strict and reproducible audio standardization protocol, ensuring compatibility with the ECAPA-TDNN-VHE inference pipeline.
 
 This library is designed for:
 
@@ -16,22 +26,52 @@ This library is designed for:
 * Integration into speech analysis pipelines.
 * Reproducible and standardized scoring across datasets.
 
-**Cite our research:**
-
-> Ahmad, M. K. (2026). Modeling Vocal Fatigue as Embedding-Space Deviation Using Contrastively Trained ECAPA-TDNNs (0.1.0). Zenodo. https://doi.org/10.5281/zenodo.18305757
-
 ---
 
 ## Key Features
 
 * Compute **Vocal Fatigue Score** from raw audio (`.wav`, `.mp3`, `.m4a`).
-* Fast waveform-based scoring using pretrained **ECAPA-TDNN embeddings**.
+* Fast waveform-based scoring using health centric vocal health encoder **ECAPA-TDNN-VHE embeddings**.
 * Reference-based scoring using curated embeddings from healthy speakers.
 * **Production-ready API** with `score_audio()` and `score_waveform()` functions.
+* `preprocess_audio` function for making the audio compatible for passing into `score_audio` function.
 * Configurable parameters for audio sampling rate, duration, and mel-spectrogram features.
 * Designed for **research reproducibility**.
 
 ---
+
+## Research Orientation
+
+***auralis_vfs*** is built upon the ECAPA-TDNN-VHE model, which is trained using supervised contrastive learning to emphasize vocal health states while suppressing speaker identity information. The library is intended for:
+
+- Vocal health research
+- Speech pathology experiments
+- Longitudinal voice monitoring
+- Clinical decision-support prototyping
+- Embedded AI health systems
+
+The implementation prioritizes:
+
+- Reproducibility
+- Deterministic preprocessing
+- Model-driven scoring rather than heuristic acoustic metrics
+- Compatibility with downstream MLOps and API services
+
+### Benchmarking Against Baseline ECAPA-TDNN
+
+The model was evaluated on vocal health classification tasks. Results highlight **ECAPA-TDNN-VHE's superiority over baseline ECAPA-TDNN**:
+
+| Model | Accuracy | Macro F1 | Healthy F1 | Strained F1 | Stressed F1 |
+|------|----------|----------|------------|-------------|-------------|
+| ECAPA-TDNN (SpeechBrain baseline) | 0.36 | 0.31 | 0.50 | 0.22 | 0.22 |
+| **ECAPA-TDNN-VHE (Khubaib et al., 2026)** | **0.78** | **0.77** | **0.85** | **0.78** | **0.70** |
+
+This demonstrates **state-of-the-art health-centric embedding performance** within ECAPA-based architectures.
+
+**Cite our research:**
+
+> Ahmad, M. K. (2026). Modeling Vocal Fatigue as Embedding-Space Deviation Using Contrastively Trained ECAPA-TDNNs (0.1.0). Zenodo. https://doi.org/10.5281/zenodo.18305757
+
 
 ## Installation
 
@@ -80,9 +120,65 @@ score = score_audio(audio_path)
 print(f"Vocal Fatigue Score: {score:.2f}")
 ```
 
+### 3. Audio Preprocessing
+
+The preprocess_audio function standardizes raw audio into a format compatible with the vocal fatigue scoring pipeline.
+It converts audio to:
+
+- WAV format
+- Mono channel
+- 16 kHz sampling rate
+- Fixed duration of 5 seconds
+
+> Audio shorter than the required minimum(5 seconds) duration is rejected with a validation error.
+
+##### Requirements
+
+> Ensure ffmpeg is installed and available in your system PATH.
+
+```python
+ffmpeg -version
+```
+
+#### Basic Usage (Single Audio File)
+```python
+from auralis.processing import preprocess_audio
+
+input_audio = "data/sample.ogg"
+
+processed_files = preprocess_audio(input_audio)
+
+print(processed_files)
+# ['data/sample_preprocessed.wav']
+```
+
+#### Batch Processing (Directory of Audio Files)
+```python
+from auralis.processing import preprocess_audio
+
+input_dir = "data/raw_audio"
+output_dir = "data/processed_audio"
+
+processed_files = preprocess_audio(input_dir, output_dir)
+
+for path in processed_files:
+    print(path)
+```
+
+All supported audio files in the directory are processed and saved to the output directory.
+
+#### Supported Audio Formats
+
+The function processes files with the following extensions:
+
+```python
+.wav, .mp3, .ogg, .flac, .m4a, .aac
+```
+
+
 >## Audio Validation
 
-- Supported formats: .wav, .mp3, .m4a
+- Supported formats for direct passing to `score_audio` function: .wav, .mp3, .m4a
 - Duration: 5–10 seconds recommended
 
 > Scores range from **0 (no fatigue)** to **100 (severe fatigue)**.
@@ -129,6 +225,11 @@ auralis-vfs/
 * Validates file extension and duration.
 * Returns: Vocal Fatigue Score (float, 0–100).
 
+### `preprocess_audio(input_path/dir: str, output_dir: str)`
+
+* `input_path` to audio file to be preprocessed.
+* Preprocesses the audio file and saves in the same dir if output_dir is not provided.
+* Prints the path where the preprocessed file/files are stored.
 ---
 
 ## Future Work
@@ -140,9 +241,7 @@ Planned improvements to enhance auralis_vfs:
 - **Clinical Report Generation** – Provide automatic reports resembling clinical assessments, including:
 
     - Fatigue trends over time
-
     - Prosody-based analysis
-
     - Summary interpretation for voice health monitoring
 
 
