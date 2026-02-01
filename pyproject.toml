@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auralis-vfs"
-version = "1.0.0"
-description = "Objective vocal fatigue scoring from speech using ECAPA-TDNN-VHE embeddings"
+version = "1.1.0"
+description = "Objective vocal fatigue scoring from speech using health-centric ECAPA-TDNN-VHE embeddings with standardized preprocessing and reproducible benchmarking."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
@@ -20,7 +20,8 @@ dependencies = [
     "soundfile",
     "scipy",
     "speechbrain>=1.0.3",
-    "pydub"
+    "pydub",
+    "ffmpeg"
 ]
 
 [tool.setuptools]
