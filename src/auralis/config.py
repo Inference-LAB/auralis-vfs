@@ -21,6 +21,7 @@ TARGET_LEN = SAMPLE_RATE * TARGET_SEC
 MAX_DURATION_SEC = 10.0
 MIN_DURATION_SEC = 5.0
 ALLOWED_EXTENSIONS = {".wav", ".mp3", ".m4a"}
+SUPPORTED_FORMATS = (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac")
 
 # Load YAML
 with open(CONFIG_PATH, "r") as f:
