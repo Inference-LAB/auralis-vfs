@@ -1,7 +1,9 @@
 import numpy as np
 import torch
+import os
+import subprocess
 import torchaudio
-from .config import SAMPLE_RATE, DEVICE, N_MELS, TARGET_LEN
+from .config import SAMPLE_RATE, DEVICE, N_MELS, TARGET_LEN, SUPPORTED_FORMATS, MIN_DURATION_SEC as TARGET_DURATION
 from pydub import AudioSegment
 import torch.nn.functional as F
 
@@ -15,6 +17,8 @@ mel_transform = torchaudio.transforms.MelSpectrogram(
 
 amp_to_db = torchaudio.transforms.AmplitudeToDB().to(DEVICE)
 
+class AudioTooShortError(Exception):
+    pass
 class AudioLoadError(Exception):
     pass
 
@@ -79,3 +83,77 @@ def extract_features(wav: torch.Tensor) -> torch.Tensor:
     mel.transpose(1, 2)  # [B, T, N_MELS]
     mel = pad_time_dim(mel)
     return mel
+
+def get_audio_duration(file_path: str) -> float:
+    cmd = [
+        "ffprobe",
+        "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1",
+        file_path
+    ]
+    
+    result = subprocess.run(
+        cmd, stdout = subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    )
+    
+    if result.returncode != 0:
+        raise RuntimeError(f"ffprobe failed to get audio duration of {file_path}: {result.stderr}")
+    
+    return float(result.stdout.strip())
+
+def preprocess_audio(input_path: str, output_dir: str = None):
+    if os.path.isfile(input_path):
+        files = [input_path]
+        base_dir = os.path.dirname(input_path)
+    elif os.path.isdir(input_path):
+        files = [
+            os.path.join(input_path, f)
+            for f in os.listdir(input_path)
+            if f.lower().endswith(SUPPORTED_FORMATS)
+        ]
+        base_dir = input_path
+    else:
+        raise ValueError(f"Invalid input path: {input_path}")
+
+    if output_dir is None:
+        output_dir = base_dir
+    else:
+        os.makedirs(output_dir, exist_ok=True)
+
+    processed_files = []
+    short_files = []
+
+    for input_file in files:
+        base_name = os.path.splitext(os.path.basename(input_file))[0]
+        output_path = os.path.join(output_dir, f"{base_name}_preprocessed.wav")
+
+        duration = get_audio_duration(input_file)
+
+        if duration < TARGET_DURATION:
+            short_files.append(input_file)
+            continue
+
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", input_file,
+            "-ac", "1",
+            "-ar", str(SAMPLE_RATE),
+            "-t", str(TARGET_DURATION),
+            output_path
+        ]
+
+        result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+        if result.returncode != 0:
+            raise RuntimeError(f"ffmpeg failed for {input_file}: {result.stderr}")
+
+        processed_files.append(output_path)
+
+    if len(processed_files) == 0 and len(short_files) > 0:
+        raise AudioTooShortError(f"All audio files are shorter than {TARGET_DURATION}s")
+
+    if len(processed_files) == 0:
+        raise RuntimeError("No valid audio files found for preprocessing.")
+
+    return processed_files
