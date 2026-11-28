@@ -1,77 +1,40 @@
-# Auralis VFS (Vocal Fatigue Scoring Library)
+# Auralis VFS v2.0: Vocal Fatigue Scoring & Virtual Electroglottography
 
 [![PyPI](https://img.shields.io/pypi/v/auralis-vfs?style=flat-square)](https://pypi.org/project/auralis-vfs/)
 [![Python](https://img.shields.io/pypi/pyversions/auralis-vfs?style=flat-square)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-ECAPA--TDNN--VHE-yellow)](https://huggingface.co/Khubaib01/ECAPA-TDNN-VHE)
 
 ---
 
-## Overview
+## What is New in Auralis-VFS v2.0?
 
-***auralis_vfs*** is a research-oriented Python library for objective vocal fatigue scoring from speech signals. It provides an end-to-end pipeline for standardized audio preprocessing and embedding-based inference using the proposed ECAPA-TDNN-VHE model, a contrastively trained neural speech encoder designed to quantify deviations in vocal health.
+Auralis-VFS v2.0 advances objective clinical voice evaluation by physiologically grounding contrastive vocal health representations (`ECAPA-TDNN-VHE`) in physical vocal fold contact mechanics using the Saarbrücken Voice Database (SVD; Zenodo: 16874898).
 
-The library is designed to support both experimental research workflows and practical system integration, enabling reproducible vocal fatigue analysis from raw waveform input or audio files with minimal configuration.
+### Major Scientific & Algorithmic Upgrades in v2.0:
 
-***auralis_vfs*** exposes high-level APIs for:
+1. **Resolution of the Phonatory Task Manifold Shift via Task-Conditioned Centroid Calibration ($C_h^{(t)}$)**:
+   - In continuous passage reading (v1.0), deep speech embeddings map onto a separate manifold than sustained vowels. Uncalibrated connected-speech models misclassified healthy sustained vowels with elevated strain scores (>120 points).
+   - v2.0 defines Task-Conditioned Normative Reference Centroids $\mathbf{C}_h^{(t)}$ for **Modal Vowels (`/a/_n`)**, **Low-Pitch Vowels (`/a/_l`)**, **High-Pitch Vowels (`/a/_h`)**, **Pitch Glissandos (`/a/_lhl`)**, and **Connected Sentences (`phrase`)**.
+   - Restores normative healthy baselines (29 to 31 points) and enhances diagnostic discrimination ($d = +0.81$, AUC = 0.711).
 
-- Direct scoring from raw waveforms (score_waveform)
-- Scoring from audio files (score_audio)
-- Deterministic and batch-capable audio preprocessing (preprocess_audio)
+2. **Within-Speaker Dynamic Pitch-Loading Calibration (Phonatory Stress Index, $PSI$)**:
+   - Dynamic pitch glissandos act as a non-invasive laryngeal stress test for the cricothyroid and thyroarytenoid muscle complexes.
+   - The $PSI$ measures modal-anchored trajectory divergence relative to normative variance in embedding space:
+     $$PSI(j, t) = \sqrt{\left(\Delta \mathbf{e}_{j,t} - \boldsymbol{\mu}_\Delta^{(t)}\right)^\top \left(\boldsymbol{\Sigma}_\Delta^{(t)}\right)^{-1} \left(\Delta \mathbf{e}_{j,t} - \boldsymbol{\mu}_\Delta^{(t)}\right)}$$
+   - Unmasks latent neuromuscular paresis and structural mass lesions ($d = 1.65$ separation between healthy controls and neurogenic RLN paralysis).
 
-The preprocessing module enforces a strict and reproducible audio standardization protocol, ensuring compatibility with the ECAPA-TDNN-VHE inference pipeline.
-
-This library is designed for:
-
-* Research studies in voice health, occupational voice monitoring, and speech pathology.
-* Integration into speech analysis pipelines.
-* Reproducible and standardized scoring across datasets.
-
----
-
-## Key Features
-
-* Compute **Vocal Fatigue Score** from raw audio (`.wav`, `.mp3`, `.m4a`).
-* Fast waveform-based scoring using health centric vocal health encoder **ECAPA-TDNN-VHE embeddings**.
-* Reference-based scoring using curated embeddings from healthy speakers.
-* **Production-ready API** with `score_audio()` and `score_waveform()` functions.
-* `preprocess_audio` function for making the audio compatible for passing into `score_audio` function.
-* Configurable parameters for audio sampling rate, duration, and mel-spectrogram features.
-* Designed for **research reproducibility**.
+3. **Cross-Modal Virtual Electroglottography (Virtual EGG)**:
+   - Synchronized 50 kHz acoustic and electroglottographic ground truth proves that `ECAPA-TDNN-VHE` representations directly track physical contact mechanics (canonical $r = 0.8586, p < .0001$).
+   - A lightweight distilled projection head predicts cycle-resolved glottal contact parameters purely from microphone audio without physical neck electrodes:
+     - Glottal Contact Quotient ($CQ$) and Open Quotient ($OQ$)
+     - Cycle-to-cycle Contact Quotient Perturbation ($CQP$, %)
+     - EGG Speed Quotient ($SQ_{\text{EGG}}$)
+     - Derivative Peak Ratio ($R_{\text{dEGG}}$)
+     - Peak Closure Sharpness ($dEGG_{\text{norm}}$)
+     - Glottal fundamental frequency ($F_0$), jitter, and shimmer.
 
 ---
-
-## Research Orientation
-
-***auralis_vfs*** is built upon the ECAPA-TDNN-VHE model, which is trained using supervised contrastive learning to emphasize vocal health states while suppressing speaker identity information. The library is intended for:
-
-- Vocal health research
-- Speech pathology experiments
-- Longitudinal voice monitoring
-- Clinical decision-support prototyping
-- Embedded AI health systems
-
-The implementation prioritizes:
-
-- Reproducibility
-- Deterministic preprocessing
-- Model-driven scoring rather than heuristic acoustic metrics
-- Compatibility with downstream MLOps and API services
-
-### Benchmarking Against Baseline ECAPA-TDNN
-
-The model was evaluated on vocal health classification tasks. Results highlight **ECAPA-TDNN-VHE's superiority over baseline ECAPA-TDNN**:
-
-| Model | Accuracy | Macro F1 | Healthy F1 | Strained F1 | Stressed F1 |
-|------|----------|----------|------------|-------------|-------------|
-| ECAPA-TDNN (SpeechBrain baseline) | 0.36 | 0.31 | 0.50 | 0.22 | 0.22 |
-| **ECAPA-TDNN-VHE (Khubaib et al., 2026)** | **0.78** | **0.77** | **0.85** | **0.78** | **0.70** |
-
-This demonstrates **state-of-the-art health-centric embedding performance** within ECAPA-based architectures.
-
-**Cite our research:**
-
-> Ahmad, M. K. (2026). Modeling Vocal Fatigue as Embedding-Space Deviation Using Contrastively Trained ECAPA-TDNNs (0.1.0). Zenodo. https://doi.org/10.5281/zenodo.18305757
-
 
 ## Installation
 
@@ -79,203 +42,117 @@ This demonstrates **state-of-the-art health-centric embedding performance** with
 pip install auralis-vfs
 ```
 
-**Dependencies:**
+Or install the latest development version directly from GitHub:
 
-* Python >= 3.10
-* torch >= 2.1.1
-* torchaudio >= 2.1.1
-* speechbrain >= 1.0.3
-* numpy >= 1.23
-* soundfile
-* scipy
-* pydub
-* PyYAML
-
-> Optional: GPU acceleration works automatically if PyTorch detects a CUDA-enabled device.
+```bash
+git clone https://github.com/Khubaib8281/auralis-vfs.git
+cd auralis-vfs
+pip install -e .
+```
 
 ---
 
-## Usage
+## Quickstart
 
-### 1. Scoring a waveform
+### 1. v2.0 Task-Conditioned Scoring & Virtual EGG Prediction
 
 ```python
 import numpy as np
-from auralis.scorer import score_waveform
+from auralis import score_v2, score_task_conditioned, predict_virtual_egg
 
-# Generate fake waveform (1 second of audio at 16kHz)
-waveform = np.random.randn(16000).astype("float32")
+# Load or record raw audio (16 kHz)
+waveform = np.random.randn(80000) # 5 seconds of 16 kHz audio
 
-score = score_waveform(waveform)
-print(f"Vocal Fatigue Score: {score:.2f}")
+# Full v2.0 assessment pipeline for modal vowel
+result = score_v2(waveform, task="a_n")
+
+print("Task-Conditioned Strain Score:", result["task_conditioned_score"])
+print("Virtual EGG Biomechanical Parameters:")
+for biomarker, val in result["virtual_egg_biomarkers"].items():
+    print(f"  {biomarker}: {val:.4f}")
 ```
 
-### 2. Scoring an audio file
+### 2. Computing the Within-Speaker Phonatory Stress Index ($PSI$)
 
 ```python
-from auralis.scorer import score_audio
+from auralis import score_v2
 
-audio_path = "path/to/speech_sample.wav"
-score = score_audio(audio_path)
-print(f"Vocal Fatigue Score: {score:.2f}")
+# Evaluate dynamic pitch glissando anchored to speaker's own modal vowel baseline
+modal_wav = np.random.randn(80000)
+glissando_wav = np.random.randn(80000)
+
+result = score_v2(
+    glissando_wav,
+    task="a_lhl",
+    baseline_modal_waveform=modal_wav
+)
+
+print(f"Glissando Strain Score: {result['task_conditioned_score']:.2f}")
+print(f"Within-Speaker Phonatory Stress Index (PSI): {result['psi_score']:.2f}")
+# Normative healthy PSI: ~14.12
+# Pathological laryngeal breakdown PSI: >20.0
 ```
 
-### 3. Audio Preprocessing
-
-The preprocess_audio function standardizes raw audio into a format compatible with the vocal fatigue scoring pipeline.
-It converts audio to:
-
-- WAV format
-- Mono channel
-- 16 kHz sampling rate
-- Fixed duration of 5 seconds
-
-> Audio shorter than the required minimum(5 seconds) duration is rejected with a validation error.
-
-##### Requirements
-
-> Ensure ffmpeg is installed and available in your system PATH.
+### 3. Classic v1.0 Backward Compatibility
 
 ```python
-ffmpeg -version
-```
+from auralis import score_audio, score_waveform
 
-#### Basic Usage (Single Audio File)
-```python
-from auralis.processing import preprocess_audio
-
-input_audio = "data/sample.ogg"
-
-processed_files = preprocess_audio(input_audio)
-
-print(processed_files)
-# ['data/sample_preprocessed.wav']
-```
-
-#### Batch Processing (Directory of Audio Files)
-```python
-from auralis.processing import preprocess_audio
-
-input_dir = "data/raw_audio"
-output_dir = "data/processed_audio"
-
-processed_files = preprocess_audio(input_dir, output_dir)
-
-for path in processed_files:
-    print(path)
-```
-
-All supported audio files in the directory are processed and saved to the output directory.
-
-#### Supported Audio Formats
-
-The function processes files with the following extensions:
-
-```python
-.wav, .mp3, .ogg, .flac, .m4a, .aac
-```
-
-
->## Audio Validation
-
-- Supported formats for direct passing to `score_audio` function: .wav, .mp3, .m4a
-- Duration: 5–10 seconds recommended
-
-> Scores range from **0 (no fatigue)** to **100 (severe fatigue)**.
-
----
-
-## File & Directory Structure
-
-```
-auralis-vfs/
-├─ src/auralis/
-│  ├─ __init__.py
-│  ├─ scorer.py          # Public API functions
-|  ├─ validators.py
-│  ├─ ecapa.py           # Model wrapper
-│  ├─ processing.py      # Audio & feature processing
-│  ├─ config.py          # Paths & constants
-│  ├─ data/              # Reference embeddings & axis
-│  └─ models/            # Pretrained ECAPA-TDNN-VHE model & config.yaml
-├─ tests/
-│  ├─ test_scoring.py
-├─ pyproject.toml
-├─ setup.cfg
-├─ CITATIONS.cff
-├─ MANIFEST.in
-├─ .gitignore
-├─ README.md
-├─ requirements.txt
-└─ LICENSE
+# Direct file scoring
+score = score_audio("path/to/recording.wav")
+print(f"Auralis Vocal Fatigue Score: {score:.2f} / 100")
 ```
 
 ---
 
-## API Reference
+## Model Zoo & Architecture
 
-### `score_waveform(waveform: np.ndarray) -> float`
+- **Encoder Architecture**: ECAPA-TDNN (192-dimensional bottleneck, Squeeze-and-Excitation, multi-scale residual aggregation).
+- **Training Strategy**: Supervised contrastive learning on health-state clusters (Healthy, Strained, Stressed) with speaker-identity suppression.
+- **Model Weights**: Available on [Hugging Face (`Khubaib01/ECAPA-TDNN-VHE`)](https://huggingface.co/Khubaib01/ECAPA-TDNN-VHE).
+- **v2 Calibration Files**:
+  - `task_conditioned_centroids_v2.npz`: Normative anchors across 5 clinical phonatory tasks.
+  - `psi_calibrator_v2.npz`: Covariance inverses and normative pitch-loading shifts.
+  - `virtual_egg_head_v2.npz`: Distilled acoustic-to-glottal contact projection matrix.
 
-* `waveform`: 1D numpy array representing audio samples.
-* Returns: Vocal Fatigue Score (float, 0–100).
-
-### `score_audio(file_path: str) -> float`
-
-* `file_path`: Path to audio file (`.wav`, `.mp3`, `.m4a`).
-* Validates file extension and duration.
-* Returns: Vocal Fatigue Score (float, 0–100).
-
-### `preprocess_audio(input_path/dir: str, output_dir: str)`
-
-* `input_path` to audio file to be preprocessed.
-* Preprocesses the audio file and saves in the same dir if output_dir is not provided.
-* Prints the path where the preprocessed file/files are stored.
 ---
 
-## Future Work
+## Experimental Replication
 
-Planned improvements to enhance auralis_vfs:
+Complete scripts to replicate all experiments, canonical correlations, partial correlation probes, and 5-fold cross-validated diagnostic benchmarks on the Saarbrücken Voice Database are provided in the [`replication/`](replication/) directory.
 
-- **Prosody Feature Integration** – Analyze pitch, energy, and speaking rate to enrich scoring.
+```bash
+cd replication
+python run_experiments.py
+```
 
-- **Clinical Report Generation** – Provide automatic reports resembling clinical assessments, including:
+---
 
-    - Fatigue trends over time
-    - Prosody-based analysis
-    - Summary interpretation for voice health monitoring
+## Citation
 
+If you use Auralis-VFS v2.0 or the ECAPA-TDNN-VHE weights in your research, please cite:
 
-- **Web/API Interface** – Seamless integration with Gradio or FastAPI for cloud deployments.
+```bibtex
+@article{xiangyu2026automated,
+  title={Automated Vocal Fatigue Screening in Professional Voice Users: Development and Occupational Validation of an Automated Assessment System},
+  author={Xiangyu, Zheng and Ahmad, Muhammad Khubaib},
+  journal={Journal of Voice},
+  year={2026},
+  publisher={Elsevier},
+  doi={10.1016/j.jvoice.2026.07.042},
+  note={Article PII: S0892-1997(26)00395-4}
+}
 
-## Contributors & Credits
-
-**Authors / Maintainers:**
-
-* **Muhammad Khubaib Ahmad** – AI/ML Architect, Vocal Fatigue Modeling
-
-**Contributors:**
-
-* **Faiez Ahmad(Data Manager)** – Dataset collection and preprocessing
-* **Muhammad Anas Tariq(Data Collector)** – Dataset organization and verification
+@article{ahmad2026glottal,
+  title={From Perceptual Strain to Glottal Contact Mechanics: Electroglottographic Grounding, Dynamic Pitch-Loading Calibration, and Cross-Modal Distillation of Contrastive Vocal Health Embeddings Across Laryngeal Pathologies},
+  author={Ahmad, Muhammad Khubaib and Xiangyu, Zheng},
+  journal={Journal of Voice},
+  year={2026}
+}
+```
 
 ---
 
 ## License
 
-This project is licensed under the **MIT License** – see the [LICENSE](LISENCE) file for details.
-
----
-
-## Notes for Researchers
-
-* Designed for **short audio clips** (5–10 seconds).
-* Scores are **relative to healthy reference embeddings**.
-* Reproducibility is guaranteed by **fixed model weights and configuration files**.
-* Compatible with both **CPU and GPU** setups.
-
----
-
-## Contact
-
-* **Email**: [muhammadkhubaibahmad854@gmail.com](mailto:muhammadkhubaibahmad854@gmail.com)
-* **GitHub**: [Khubaib8281/auralis-vfs](https://github.com/Khubaib8281/auralis-vfs)
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

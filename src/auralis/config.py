@@ -13,6 +13,11 @@ LOW_PERCENTILE = BASE_DIR / "data" / "low_percentile.npz"
 HIGH_PERCENTILE = BASE_DIR / "data" / "high_percentile.npz"
 CONFIG_PATH = BASE_DIR / "models" / "config.yaml"
 
+# Auralis-VFS v2.0 Model Paths
+TASK_CENTROIDS = BASE_DIR / "data" / "task_conditioned_centroids_v2.npz"
+PSI_CALIBRATOR = BASE_DIR / "data" / "psi_calibrator_v2.npz"
+VIRTUAL_EGG_HEAD = BASE_DIR / "data" / "virtual_egg_head_v2.npz"
+
 SAMPLE_RATE = 16000
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 TARGET_SEC = 5

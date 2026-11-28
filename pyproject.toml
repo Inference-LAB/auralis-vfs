@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auralis-vfs"
-version = "1.1.0"
-description = "Objective vocal fatigue scoring from speech using health-centric ECAPA-TDNN-VHE embeddings with standardized preprocessing and reproducible benchmarking."
+version = "2.0.0"
+description = "Objective vocal fatigue scoring, task-conditioned centroid calibration, within-speaker pitch-loading stress analysis (PSI), and hardware-free virtual electroglottography (Virtual EGG) using contrastive ECAPA-TDNN-VHE representations."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
